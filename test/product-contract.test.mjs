@@ -26,7 +26,7 @@ test('产品选择覆盖完整原操作、注销及绑定批准，清单摘要�
       assert.deepEqual(Object.keys(current.responses), Object.keys(operation.responses));
     }
   }
-  assert.equal(originalCount, 201); assert.equal(routes.operations.length, originalCount + 12);
+  assert.equal(originalCount, 201); assert.equal(routes.operations.length, originalCount + 13);
   const logout = routes.operations.find(v => v.operation_id === 'logoutSession');
   assert.equal(logout.authority, 'controller'); assert.equal(logout.path, '/auth/sessions/current');
   assert.equal(logout.request, null); assert(logout.responses['202']);

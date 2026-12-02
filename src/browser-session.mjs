@@ -86,6 +86,7 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
         getDraft: definition_id => execute('getDraft', {path: {definition_id}}, 'bearer', remote),
         getActivationSlot: definition_id => execute('getActivationSlot', {path: {definition_id}}, 'bearer', remote),
         getRun: run_id => execute('getRun', {path: {run_id}}, 'bearer', remote),
+        getExecutionStep: (run_id, execution_id, step_id) => execute('getExecutionStep', {path: {run_id, execution_id, step_id}}, 'bearer', remote),
         createRun: body => execute('createRun', {body}, 'bearer', remote),
         updateDraft: (definition_id, body) => execute('updateDraft', {path: {definition_id}, body}, 'bearer', remote),
         updateDefinitionMetadata: (definition_id, body) => execute('updateDefinitionMetadata', {path: {definition_id}, body}, 'bearer', remote),

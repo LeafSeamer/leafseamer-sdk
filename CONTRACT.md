@@ -1,6 +1,6 @@
 # 产品开发契约
 
-当前选择为 `leafseamer.api.v1.product9`。它包含213项HTTP／WS操作声明：承接panel4的201项、Controller当前会话注销、五项Seamer绑定批准操作、双方各两项事件时间原件读取及双方快照上下文查询。四个WS入口使用专用升级通道，其余209项有普通HTTP类型入口。声明存在不表示产品已实现该操作；服务仅开放已有处理器，其它能力不得宣称可用。
+当前选择为 `leafseamer.api.v1.product10`。它包含214项HTTP／WS操作声明：承接panel4的201项、Controller当前会话注销、五项Seamer绑定批准操作、双方各两项事件时间原件读取及双方快照上下文查询，以及按运行和执行读取单步的操作。四个WS入口使用专用升级通道，其余210项有普通HTTP类型入口。声明存在不表示产品已实现该操作；服务仅开放已有处理器，其它能力不得宣称可用。
 
 product9 为配对服务的 /internal/events 采用独立的服务端帧模型。source.event 的 payload 包含完整 origin 与 origin_digest，摘要按完整 Origin 的 JCS 字节计算。首次接收时由 Seamer 核验原件并创建本地年龄证据。公开事件投影继续使用原有格式。双方通过精确选择协商 product9。
 
@@ -47,3 +47,5 @@ AgeEvidence固定首次接收与求值时刻，trusted_utc、causal_capture、lo
 product7的来源键、来源绑定及事件标识沿用程序生命周期的统一Id规则，保留真实设备与运行成员名称中的点号和冒号，长度限制为128。来源引用保持原身份，不通过重命名设备、成员或事件绕过校验；非法字符与超长标识继续拒绝。
 
 `@leafseamer/sdk/event-time`提供静态结构、区间顺序、来源关联及摘要核验。通过这些检查不证明引用当前、采集资格可信、UTC相容或可触发；服务仍须解析实际平台／参考／捕获原件，执行漂移包络的年龄计算及撤销、连续性、同writer提交和消费前重核。SDK不从认证时钟、接收墙钟或自报年龄制造证据；当前新增内部读取声明不代表服务处理器已实现。执行IPC与模块IPC版本保持原选择，公共product6选择不能混投到product7。
+
+product10 新增只读操作 `getExecutionStep(runId, executionId, stepId)`。Seamer 按所属定义核验 `run.read`，恢复执行另需人员身份。响应分别给出命令引用、终态、运行保护和结算状态，缺少证据的字段返回 null。精确选择要求各业务端同步采用。

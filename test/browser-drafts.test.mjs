@@ -80,6 +80,13 @@ test('运行读取使用 Seamer 的定向令牌，不携带 Cookie 或写入凭�
  assert.equal(options.headers.get('authorization'),'Bearer synthetic-token-seamer');
  assert.equal(options.headers.get('x-csrf-token'),null);
  assert.equal(options.headers.get('cookie'),null);
+ assert.equal((await remote.getExecutionStep('run-one','execution-one','step.one')).status,'403');
+ const step=f.calls.at(-1);
+ assert.equal(step.url,'https://seamer.invalid/services/seamer/api/v1/runs/run-one/executions/execution-one/steps/step.one');
+ assert.equal(step.options.method,'GET');
+ assert.equal(step.options.credentials,'omit');
+ assert.equal(step.options.headers.get('authorization'),'Bearer synthetic-token-seamer');
+ assert.equal(step.options.headers.get('x-csrf-token'),null);
  assert.equal((await remote.getActivationSlot('definition-one')).status,'403');
  const slot=f.calls.at(-1);
  assert.equal(slot.url,'https://seamer.invalid/services/seamer/api/v1/definitions/definition-one/activation-slot');
