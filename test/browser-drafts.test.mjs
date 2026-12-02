@@ -80,8 +80,15 @@ test('运行读取使用 Seamer 的定向令牌，不携带 Cookie 或写入凭�
  assert.equal(options.headers.get('authorization'),'Bearer synthetic-token-seamer');
  assert.equal(options.headers.get('x-csrf-token'),null);
  assert.equal(options.headers.get('cookie'),null);
+ assert.equal((await remote.getActivationSlot('definition-one')).status,'403');
+ const slot=f.calls.at(-1);
+ assert.equal(slot.url,'https://seamer.invalid/services/seamer/api/v1/definitions/definition-one/activation-slot');
+ assert.equal(slot.options.credentials,'omit');
+ assert.equal(slot.options.headers.get('authorization'),options.headers.get('authorization'));
+ assert.equal(slot.options.headers.get('x-csrf-token'),null);
  remote.clearLocalState();
  await assert.rejects(remote.getRun('run-one'),{code:'session_credentials_missing'});
+ await assert.rejects(remote.getActivationSlot('definition-one'),{code:'session_credentials_missing'});
 });
 
 test('创建运行的摘要只绑定定义、发布版本和制品，写入使用对应上下文的 CSRF',async()=>{

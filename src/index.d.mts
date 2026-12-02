@@ -33,6 +33,7 @@ export interface BrowserDraftClient {
   createRequestContext(body: {operations: string[]; ttl_ms: number; max_unique_requests: number}): Promise<Results['seamer']['createRequestContext']>;
   createDefinition(body: Inputs['seamer']['createDefinition']['body']): Promise<Results['seamer']['createDefinition']>;
   getDraft(definitionId: string): Promise<Results['seamer']['getDraft']>;
+  getActivationSlot(definitionId: string): Promise<Results['seamer']['getActivationSlot']>;
   getRun(runId: string): Promise<Results['seamer']['getRun']>;
   createRun(body: Inputs['seamer']['createRun']['body']): Promise<Results['seamer']['createRun']>;
   updateDraft(definitionId: string, body: Inputs['seamer']['updateDraft']['body']): Promise<Results['seamer']['updateDraft']>;
