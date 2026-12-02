@@ -103,18 +103,28 @@ test('控制写入及查原携带Origin和CSRF，操作读取仅GET，错误响�
  const body={context_id:'context',idempotency_key:'control',expected_control:{epoch:'epoch',version:'0'},reason:'显式操作'};
  const prepared=await prepareControlChange({operation:'acquireControl',device_id:'device',scope:{authority_service_id:'controller',database_instance_id:'database'},body,
   context:{context_id:'context',context_epoch:'epoch',service_id:'controller',audience:'controller',selection,operations:['acquireControl'],issuer_id:'issuer',issuer_epoch:'epoch',principal_id:'principal'}});
- for(const operation of ['acquireControl','releaseControl','lookupControlRequest','getControlOperation']){
+ const target_principal={issuer_id:'issuer',issuer_epoch:'epoch',principal_id:'recipient'};
+ for(const [operation,args,method,path] of [
+  ['acquireControl',['device',body],'POST','/api/v1/devices/device/control/acquire'],
+  ['releaseControl',['device',body],'POST','/api/v1/devices/device/control/release'],
+  ['offerTransfer',['device',{...body,target_principal,offer_ttl_ms:30000}],'POST','/api/v1/devices/device/control/transfers'],
+  ['acceptTransfer',['device','offer',body],'POST','/api/v1/devices/device/control/transfers/offer/accept'],
+  ['cancelTransfer',['device','offer',{context_id:'context',idempotency_key:'cancel',expected_offer:{id:'offer',revision:'1',digest:'sha256:'+'b'.repeat(64)},reason:'撤销'}],'POST','/api/v1/devices/device/control/transfers/offer/cancel'],
+  ['getTransfer',['device','offer'],'GET','/api/v1/devices/device/control/transfers/offer'],
+  ['lookupControlRequest',[prepared.identity],'POST',null],
+  ['getControlOperation',['operation-one'],'GET','/api/v1/control-operations/operation-one'],
+ ]){
   await client.login({login:'operator',password:'synthetic-password-012345'});
   await client.issueToken({audience:'controller',requested_scopes:['control.read','control.acquire','control.release']});
   const start=seen.length;
-  await assert.rejects(operation==='lookupControlRequest'?client[operation](prepared.identity):operation==='getControlOperation'?client[operation]('operation-one'):client[operation]('device',body));
+  await assert.rejects(client[operation](...args));
   assert.equal(seen.length,start+1);
-  const request=seen.at(-1),read=operation==='getControlOperation';
-  assert.equal(request.options.method,read?'GET':'POST');
+  const request=seen.at(-1),read=method==='GET';
+  assert.equal(request.options.method,method);
   assert.equal(request.options.headers.get('authorization'),'Bearer synthetic-access-token');
   assert.equal(request.options.headers.get('origin'),read?null:'https://controller.invalid');
   assert.equal(request.options.headers.get('x-csrf-token'),read?null:'A'.repeat(43));
-  if(read)assert.equal(new URL(request.url).pathname,'/api/v1/control-operations/operation-one');
+  if(path)assert.equal(new URL(request.url).pathname,path);
   await assert.rejects(client.getControlOperation('operation-one'),e=>e.code==='session_credentials_missing');assert.equal(seen.length,start+1);
  }
 });

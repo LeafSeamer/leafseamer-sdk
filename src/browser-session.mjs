@@ -6,7 +6,8 @@ export class SessionClientError extends Error {
   constructor(code) { super(code); this.name = 'SessionClientError'; this.code = code; }
 }
 const seamerWrites=new Set(['publishDefinition','approveDefinitionBindings','revokeBindingApproval','createRun']);
-const controllerCsrfWrites=new Set(['acquireControl','releaseControl','lookupControlRequest','createSubscription','closeSubscription','issueWsTicket']);
+const controlWrites=new Set(['acquireControl','releaseControl','offerTransfer','acceptTransfer','cancelTransfer','lookupControlRequest']);
+const controllerCsrfWrites=new Set([...controlWrites,'createSubscription','closeSubscription','issueWsTicket']);
 const fail = code => { throw new SessionClientError(code); };
 function csrfValue(headers) {
   const values = headers.filter(([name]) => name.toLowerCase() === 'x-csrf-token').map(([, value]) => value);
@@ -44,7 +45,7 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
       const client = createClient(directed ? 'seamer' : 'controller', contractSelection, async request => {
         if (generation !== currentGeneration || remote && remote.generation !== remoteGeneration) fail('session_state_changed');
         const extra = mode === 'cookie' ? [['X-CSRF-Token', csrf]] : mode === 'bearer' ? [['Authorization', 'Bearer ' + accessToken],
-          ...(directed || ['createRequestContext', 'submitCommand', 'lookupCommandAdmission', 'rejectCommandAdmission', 'acquireControl', 'releaseControl', 'lookupControlRequest'].includes(operation) ? [['Origin', origin]] : []),
+          ...(directed || controlWrites.has(operation) || ['createRequestContext', 'submitCommand', 'lookupCommandAdmission', 'rejectCommandAdmission'].includes(operation) ? [['Origin', origin]] : []),
           ...(publicationCsrf ? [['X-CSRF-Token', publicationCsrf]] : []),
           ...(!directed && controllerCsrfWrites.has(operation) ? [['X-CSRF-Token', csrf]] : [])] : [];
         const response = await (directed ? remote.transport : transport)({...request, headers: [...request.headers, ...extra]});
@@ -115,6 +116,10 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
     getControl: deviceId => execute('getControl', {path: {device_id: deviceId}}, 'bearer'),
     acquireControl: (deviceId, body) => execute('acquireControl', {path: {device_id: deviceId}, body}, 'bearer'),
     releaseControl: (deviceId, body) => execute('releaseControl', {path: {device_id: deviceId}, body}, 'bearer'),
+    offerTransfer: (device_id,body) => execute('offerTransfer',{path:{device_id},body},'bearer'),
+    getTransfer: (device_id,transfer_id) => execute('getTransfer',{path:{device_id,transfer_id}},'bearer'),
+    acceptTransfer: (device_id,transfer_id,body) => execute('acceptTransfer',{path:{device_id,transfer_id},body},'bearer'),
+    cancelTransfer: (device_id,transfer_id,body) => execute('cancelTransfer',{path:{device_id,transfer_id},body},'bearer'),
     getControlOperation: operationId => execute('getControlOperation', {path: {operation_id: operationId}}, 'bearer'),
     lookupControlRequest: body => execute('lookupControlRequest', {body}, 'bearer'),
     getCommand: commandId => execute('getCommand', {path: {command_id: commandId}}, 'bearer'),

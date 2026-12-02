@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import canonicalize from 'canonicalize';
 import {prepareControlChange,contractSelection} from '../dist/index.mjs';
 
 function input(operation='acquireControl') {
@@ -34,5 +36,28 @@ test('控制准备拒绝未知字段、错误上下文、跨服务和错误契�
  for(const alter of [v=>{v.extra=true;},v=>{v.body.extra=true;},v=>{v.context.context_id='different';},
   v=>{v.scope.authority_service_id='other';},v=>{v.context.operations=[];},v=>{v.context.selection={...contractSelection,contract_digest:'sha256:'+'0'.repeat(64)};}]){
   const value=input();alter(value);await assert.rejects(prepareControlChange(value));
+ }
+});
+
+test('转交邀请、接受与撤销按原设备和邀请生成独立查原身份',async()=>{
+ const principal={issuer_id:'issuer',issuer_epoch:'issuer-epoch',principal_id:'recipient'};
+ const ref={id:'offer',revision:'1',digest:'sha256:'+'b'.repeat(64)};
+ for(const operation of ['offerTransfer','acceptTransfer','cancelTransfer']){
+  const value=input(operation);
+  if(operation==='offerTransfer')Object.assign(value.body,{target_principal:principal,offer_ttl_ms:60000});
+  else value.transfer_id='offer';
+  if(operation==='cancelTransfer'){delete value.body.expected_control;value.body.expected_offer=ref;}
+  const prepared=await prepareControlChange(value),{context_id,idempotency_key,...normalized}=value.body;
+  const content={operation_id:operation,scope:value.scope,device_id:value.device_id,transfer_id:value.transfer_id??null,input:normalized};
+  assert.equal(prepared.identity.request_digest,'sha256:'+createHash('sha256').update(canonicalize(content)).digest('hex'));
+  assert.equal(prepared.identity.key.operation_id,operation);assert.equal(prepared.identity.key.idempotency_key,idempotency_key);
+  if(operation==='offerTransfer'){
+   await assert.rejects(prepareControlChange({...value,transfer_id:'offer'}));
+   await assert.rejects(prepareControlChange({...value,body:{...value.body,offer_ttl_ms:0}}));
+  }else{
+   assert.equal(prepared.transfer_id,'offer');
+   const {transfer_id,...withoutOffer}=value;await assert.rejects(prepareControlChange(withoutOffer));
+   assert.notEqual((await prepareControlChange({...value,transfer_id:'other'})).identity.request_digest,prepared.identity.request_digest);
+  }
  }
 });

@@ -10,5 +10,12 @@ await client.lookupControlRequest(prepared.identity);
 await client.getControlOperation('operation');
 // @ts-expect-error 释放不接受强制接管参数。
 await prepareControlChange({operation:'releaseControl',device_id:'device',scope,context,body:{...body,force:true}});
-// @ts-expect-error 请求准备只支持接管和释放。
+// @ts-expect-error 邀请必须包含目标和有效期。
 await prepareControlChange({operation:'offerTransfer',device_id:'device',scope,context,body});
+const invite=await prepareControlChange({operation:'offerTransfer',device_id:'device',scope,context,body:{...body,target_principal:{issuer_id:'issuer',issuer_epoch:'epoch',principal_id:'recipient'},offer_ttl_ms:30000}});
+await client.offerTransfer(invite.device_id,invite.body);
+const accepted=await prepareControlChange({operation:'acceptTransfer',device_id:'device',transfer_id:'offer',scope,context,body});
+await client.acceptTransfer(accepted.device_id,accepted.transfer_id,accepted.body);
+await client.getTransfer(accepted.device_id,accepted.transfer_id);
+// @ts-expect-error 接受必须绑定邀请标识。
+await prepareControlChange({operation:'acceptTransfer',device_id:'device',scope,context,body});

@@ -69,6 +69,10 @@ export interface BrowserSessionClient {
   getControl(deviceId: string): Promise<Results['controller']['getControl']>;
   acquireControl(deviceId: string, body: Inputs['controller']['acquireControl']['body']): Promise<Results['controller']['acquireControl']>;
   releaseControl(deviceId: string, body: Inputs['controller']['releaseControl']['body']): Promise<Results['controller']['releaseControl']>;
+  offerTransfer(deviceId: string, body: Inputs['controller']['offerTransfer']['body']): Promise<Results['controller']['offerTransfer']>;
+  getTransfer(deviceId: string, transferId: string): Promise<Results['controller']['getTransfer']>;
+  acceptTransfer(deviceId: string, transferId: string, body: Inputs['controller']['acceptTransfer']['body']): Promise<Results['controller']['acceptTransfer']>;
+  cancelTransfer(deviceId: string, transferId: string, body: Inputs['controller']['cancelTransfer']['body']): Promise<Results['controller']['cancelTransfer']>;
   getControlOperation(operationId: string): Promise<Results['controller']['getControlOperation']>;
   lookupControlRequest(body: Inputs['controller']['lookupControlRequest']['body']): Promise<Results['controller']['lookupControlRequest']>;
   getCommand(commandId: string): Promise<Results['controller']['getCommand']>;
@@ -93,19 +97,22 @@ export function decodeBrowserEventFrame(text: string): Promise<BrowserEventFrame
 export function encodeBrowserEventFrame(frame: BrowserEventInput): Promise<string>;
 export function projectionContentDigest(value: object): Promise<{digest: string; bytes: number}>;
 export type ControlChangeOperation = 'acquireControl' | 'releaseControl';
+export type ControlTransferOperation = 'offerTransfer' | 'acceptTransfer' | 'cancelTransfer';
+type ControlRequestOperation = ControlChangeOperation | ControlTransferOperation;
+type TransferPath<K> = K extends 'acceptTransfer' | 'cancelTransfer' ? {transfer_id: string} : {transfer_id?: never};
 export type DraftChangeOperation = 'createDefinition' | 'updateDraft' | 'updateDefinitionMetadata' | 'publishDefinition' | 'createRun';
 export type PreparedDraftChange = {[K in DraftChangeOperation]: Readonly<{operation:K;definition_id:K extends 'createDefinition'?null:string;
   body:Inputs['seamer'][K]['body'];lookup:Inputs['seamer']['lookupAutomationRequest']['body'];request_digest:string}>}[DraftChangeOperation];
 export type DraftChangeInput = {[K in DraftChangeOperation]: {operation:K;definition_id:K extends 'createDefinition'?null:string;
   scope:{authority_service_id:string;database_instance_id:string};context:Extract<Results['seamer']['createRequestContext'],{status:'201'}>['body']['data'];body:Inputs['seamer'][K]['body']}}[DraftChangeOperation];
 export function prepareDraftChange(input:DraftChangeInput):Promise<PreparedDraftChange>;
-export type PreparedControlChange = {[K in ControlChangeOperation]: Readonly<{operation: K; device_id: string;
-  body: Inputs['controller'][K]['body']; identity: Inputs['controller']['lookupControlRequest']['body']}>}[ControlChangeOperation];
-export type ControlChangeInput = {[K in ControlChangeOperation]: {operation: K; device_id: string;
+export type PreparedControlChange<O extends ControlRequestOperation = ControlChangeOperation> = {[K in O]: Readonly<TransferPath<K> & {operation: K; device_id: string;
+  body: Inputs['controller'][K]['body']; identity: Inputs['controller']['lookupControlRequest']['body']}>}[O];
+export type ControlChangeInput<O extends ControlRequestOperation = ControlChangeOperation> = {[K in O]: TransferPath<K> & {operation: K; device_id: string;
   scope: Inputs['controller']['lookupControlRequest']['body']['key']['target_scope'];
   context: Extract<Results['controller']['createRequestContext'], {status: '201'}>['body']['data'];
-  body: Inputs['controller'][K]['body']}}[ControlChangeOperation];
-export function prepareControlChange(input: ControlChangeInput): Promise<PreparedControlChange>;
+  body: Inputs['controller'][K]['body']}}[O];
+export function prepareControlChange<O extends ControlRequestOperation>(input: ControlChangeInput<O> & {operation: O}): Promise<PreparedControlChange<O>>;
 export type PreparedManualCommand = Readonly<{body: Inputs['controller']['submitCommand']['body']; identity: Inputs['controller']['lookupCommandAdmission']['body']}>;
 export function prepareManualCommand(input: {
   scope: PreparedManualCommand['identity']['key']['target_scope'];
