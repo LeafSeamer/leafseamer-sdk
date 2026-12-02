@@ -78,6 +78,7 @@ export interface BrowserSessionClient {
   getControlOperation(operationId: string): Promise<Results['controller']['getControlOperation']>;
   lookupControlRequest(body: Inputs['controller']['lookupControlRequest']['body']): Promise<Results['controller']['lookupControlRequest']>;
   getCommand(commandId: string): Promise<Results['controller']['getCommand']>;
+  getCommandRevision(commandId: string, revision: string): Promise<Results['controller']['getCommandRevision']>;
   getCommandEvidence(commandId: string, query: Inputs['controller']['getCommandEvidence']['query']): Promise<Results['controller']['getCommandEvidence']>;
   createSubscription(body: Inputs['controller']['createSubscription']['body']): Promise<Results['controller']['createSubscription']>;
   getSubscription(subscriptionId: string): Promise<Results['controller']['getSubscription']>;

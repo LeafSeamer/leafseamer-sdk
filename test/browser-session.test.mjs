@@ -48,15 +48,16 @@ test('命令与证据查询采用定向令牌，GET路径和固定修订参数�
     // 非合约响应必须失败，并清空客户端凭据。
     return new Response('',{status:503});
   }});
-  for (const evidence of [false,true]) {
+  for (const operation of ['current','historical','evidence']) {
+    const evidence=operation==='evidence';
     await client.login({login:'operator',password:'synthetic-password-012345'});
     await client.issueToken({audience:'controller',requested_scopes:[evidence?'command.evidence.read':'command.read']});
     const start=seen.length;
-    await assert.rejects(evidence?client.getCommandEvidence('command_a',{state_revision:'9007199254740993',limit:32,cursor:'next_page_cursor_1'}):client.getCommand('command_a'));
+    await assert.rejects(evidence?client.getCommandEvidence('command_a',{state_revision:'9007199254740993',limit:32,cursor:'next_page_cursor_1'}):operation==='historical'?client.getCommandRevision('command_a','9007199254740993'):client.getCommand('command_a'));
     assert.equal(seen.length,start+1);
     const request=seen.at(-1),url=new URL(request.url);
     assert.equal(request.options.method,'GET');assert.equal(request.options.headers.get('authorization'),'Bearer synthetic-access-token');
-    assert.equal(url.pathname,evidence?'/api/v1/commands/command_a/evidence':'/api/v1/commands/command_a');
+    assert.equal(url.pathname,evidence?'/api/v1/commands/command_a/evidence':operation==='historical'?'/api/v1/commands/command_a/revisions/9007199254740993':'/api/v1/commands/command_a');
     if(evidence)assert.deepEqual(Object.fromEntries(url.searchParams),{cursor:'next_page_cursor_1',limit:'32',state_revision:'9007199254740993'});
     await assert.rejects(client.getCommand('command_a'),e=>e.code==='session_credentials_missing');
     assert.equal(seen.length,start+1);

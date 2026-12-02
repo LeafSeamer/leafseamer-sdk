@@ -125,6 +125,7 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
     getControlOperation: operationId => execute('getControlOperation', {path: {operation_id: operationId}}, 'bearer'),
     lookupControlRequest: body => execute('lookupControlRequest', {body}, 'bearer'),
     getCommand: commandId => execute('getCommand', {path: {command_id: commandId}}, 'bearer'),
+    getCommandRevision: (commandId, revision) => execute('getCommandRevision', {path: {command_id: commandId, revision}}, 'bearer'),
     getCommandEvidence: (commandId, query) => execute('getCommandEvidence', {path: {command_id: commandId}, query}, 'bearer'),
     createSubscription: body => execute('createSubscription', {headers:{origin},body}, 'bearer'),
     getSubscription: subscription_id => execute('getSubscription', {headers:{origin},path:{subscription_id}}, 'bearer'),
