@@ -35,6 +35,7 @@ export interface BrowserDraftClient {
   getDraft(definitionId: string): Promise<Results['seamer']['getDraft']>;
   getActivationSlot(definitionId: string): Promise<Results['seamer']['getActivationSlot']>;
   getRun(runId: string): Promise<Results['seamer']['getRun']>;
+  getRecoveryReview(runId: string, executionId: string, runRevision: string): Promise<Results['seamer']['getRecoveryReview']>;
   getExecutionStep(runId: string, executionId: string, stepId: string): Promise<Results['seamer']['getExecutionStep']>;
   createRun(body: Inputs['seamer']['createRun']['body']): Promise<Results['seamer']['createRun']>;
   updateDraft(definitionId: string, body: Inputs['seamer']['updateDraft']['body']): Promise<Results['seamer']['updateDraft']>;
