@@ -5,7 +5,7 @@ import {contractSelection} from './selection.mjs';
 export class SessionClientError extends Error {
   constructor(code) { super(code); this.name = 'SessionClientError'; this.code = code; }
 }
-const seamerWrites=new Set(['publishDefinition','approveDefinitionBindings','revokeBindingApproval','createRun']);
+const seamerWrites=new Set(['publishDefinition','approveDefinitionBindings','revokeBindingApproval','createRun','resumeRun']);
 const controlWrites=new Set(['acquireControl','releaseControl','offerTransfer','acceptTransfer','cancelTransfer','lookupControlRequest']);
 const controllerCsrfWrites=new Set([...controlWrites,'createSubscription','closeSubscription','issueWsTicket']);
 const fail = code => { throw new SessionClientError(code); };
@@ -86,6 +86,8 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
         getDraft: definition_id => execute('getDraft', {path: {definition_id}}, 'bearer', remote),
         getActivationSlot: definition_id => execute('getActivationSlot', {path: {definition_id}}, 'bearer', remote),
         getRun: run_id => execute('getRun', {path: {run_id}}, 'bearer', remote),
+        resumeRun: (run_id,body) => execute('resumeRun',{path:{run_id},body},'bearer',remote),
+        lookupReviewedRecovery: (run_id,body) => execute('lookupReviewedRecovery',{path:{run_id},body},'bearer',remote),
         getRecoveryReview: (run_id, execution_id, expected_run_revision) => execute('getRecoveryReview', {path: {run_id, execution_id}, query: {expected_run_revision}}, 'bearer', remote),
         getExecutionStep: (run_id, execution_id, step_id) => execute('getExecutionStep', {path: {run_id, execution_id, step_id}}, 'bearer', remote),
         createRun: body => execute('createRun', {body}, 'bearer', remote),

@@ -24,7 +24,7 @@ export async function buildContract() {
   const base = 'contracts/panel-wire/contract/', manifestBytes = read(base + 'manifest.json');
   if (hash(manifestBytes) !== config.base_manifest_sha256) throw new Error('contract_baseline_drift');
   const original = JSON.parse(manifestBytes), documents = {};
-  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/11/';
+  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/12/';
   const escaped = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const replace = value => {
     if (typeof value === 'string') return value.replaceAll(original.contract_id, config.contract_id)
