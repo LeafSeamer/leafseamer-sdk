@@ -37,6 +37,9 @@ export interface BrowserDraftClient {
   getRun(runId: string): Promise<Results['seamer']['getRun']>;
   resumeRun(runId: string, body: Inputs['seamer']['resumeRun']['body']): Promise<Results['seamer']['resumeRun']>;
   lookupReviewedRecovery(runId: string, body: Inputs['seamer']['lookupReviewedRecovery']['body']): Promise<Results['seamer']['lookupReviewedRecovery']>;
+  reviewRecoverySettlement(runId: string, body: Inputs['seamer']['reviewRecoverySettlement']['body']): Promise<Results['seamer']['reviewRecoverySettlement']>;
+  settleRecoveryExecution(runId: string, body: Inputs['seamer']['settleRecoveryExecution']['body']): Promise<Results['seamer']['settleRecoveryExecution']>;
+  lookupRecoverySettlement(runId: string, body: Inputs['seamer']['lookupRecoverySettlement']['body']): Promise<Results['seamer']['lookupRecoverySettlement']>;
   getRecoveryReview(runId: string, executionId: string, runRevision: string): Promise<Results['seamer']['getRecoveryReview']>;
   getExecutionStep(runId: string, executionId: string, stepId: string): Promise<Results['seamer']['getExecutionStep']>;
   createRun(body: Inputs['seamer']['createRun']['body']): Promise<Results['seamer']['createRun']>;

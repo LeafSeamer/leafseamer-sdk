@@ -23,3 +23,23 @@ test('人员恢复查看要求运行修订，校验逐步原因并拒绝 product
  for(const change of [{reason:null},{reason:'unknown'},{decision:'send'},{raw_parameters:{}}])
   await assert.rejects(decode({...view,steps:[{...step,...change}]}));
 });
+
+test('仅结算操作返回原执行回执并拒绝product12 选择',async()=>{
+ const adapter=createHttpAdapter(contractSelection);
+ const path='/api/v1/runs/run/settlement';
+ const headers=[['x-leafseamer-contract',contractSelection.contract_id],['x-leafseamer-contract-digest',contractSelection.contract_digest],
+  ['content-type','application/json']];
+ const hash='sha256:'+'a'.repeat(64);
+ assert.throws(()=>adapter.prepareRequest('seamer','POST',path,[
+  ['x-leafseamer-contract','leafseamer.api.v1.product12'], ...headers.slice(1)]));
+ for(const [suffix,id] of [['/review','reviewRecoverySettlement'],['','settleRecoveryExecution'],['/lookup','lookupRecoverySettlement']]){
+  const route=adapter.prepareRequest('seamer','POST',path+suffix,headers);
+  assert.equal(route.operation_id,id);
+ }
+ const request=adapter.prepareRequest('seamer','POST',path,headers);
+ const response=adapter.prepareResponse(request,'200',headers);
+ const receipt={run_id:'run',execution_id:'original',run_revision:'10',business_state:{state_id:'live',revision:'2'},commit_digest:hash};
+ const read=body=>adapter.decodeResponse(Buffer.from(JSON.stringify(body)),response);
+ assert.deepEqual((await read(receipt)).value,receipt);
+ await assert.rejects(read({...receipt,new_execution_id:'new'}));
+});

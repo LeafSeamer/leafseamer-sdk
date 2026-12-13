@@ -23,6 +23,15 @@ export function addRecoveryReview(apis, graph) {
       committed_run_revision:ref('lifecycle__Revision'),committed_slot_revision:ref('lifecycle__Revision'),context_id:id,
       request_digest:digest,state:{const:'reserved'}});
     models.recoveryReview__Lookup = object({result:{anyOf:[ref('recoveryReview__Reservation'),{type:'null'}]}});
+    const revision=ref('lifecycle__Revision');
+    const business={anyOf:[object({state_id:id,revision}),{type:'null'}]};
+    models.settlement__ReviewRequest=object({execution_id:id,expected_revision:revision,context_id:id});
+    models.settlement__Review=object({run_id:id,execution_id:id,run_revision:revision,review_digest:digest,
+      business_state_before:business,business_state_after:business,
+      steps:list(object({step_id:id,decision:{enum:['retain_success','execute_new']},evidence_digest:digest,
+        release_digest:{anyOf:[digest,{type:'null'}]}}))});
+    models.settlement__Receipt=object({run_id:id,execution_id:id,run_revision:revision,business_state:business,commit_digest:digest});
+    models.settlement__Lookup=object({result:{anyOf:[ref('settlement__Receipt'),{type:'null'}]}});
   }
   install(graph.$defs, '#/$defs/');
   for (const api of Object.values(apis)) install(api.components.schemas, '#/components/schemas/');
@@ -53,5 +62,22 @@ export function addRecoveryReview(apis, graph) {
   lookup.responses['200'].description='恢复请求查询结果';
   lookup.responses['200'].content['application/json'].schema=schema('recoveryReview__Lookup');
   apis.seamer.paths['/api/v1/runs/{run_id}/recovery-reservations/lookup']={post:lookup};
-  return ['recoveryReview__View','recoveryReview__Confirm','recoveryReview__Reservation','recoveryReview__Lookup'];
+  const settlePath='/api/v1/runs/{run_id}/settlement';
+  function endpoint(template,operationId,summary,input,output,permission){
+    const op=structuredClone(template);
+    op.operationId=operationId;op.summary=summary;op['x-permission']=permission;
+    op.requestBody.content['application/json'].schema=schema(input);
+    op.responses['200']=structuredClone(lookup.responses['200']);
+    op.responses['200'].description=summary;
+    op.responses['200'].content['application/json'].schema=schema(output);
+    delete op.responses['202'];
+    return {post:op};
+  }
+  apis.seamer.paths[settlePath+'/review']=endpoint(lookup,'reviewRecoverySettlement','重新核对原执行的成功和释放证据',
+    'settlement__ReviewRequest','settlement__Review','run.resume');
+  apis.seamer.paths[settlePath]=endpoint(resume,'settleRecoveryExecution','确认原执行的业务状态结算',
+    'recoveryReview__Confirm','settlement__Receipt','run.resume');
+  apis.seamer.paths[settlePath+'/lookup']=endpoint(lookup,'lookupRecoverySettlement','查回原执行的结算回执',
+    'lifecycle__Context','settlement__Lookup','request.read');
+  return ['recoveryReview__View','recoveryReview__Confirm','recoveryReview__Reservation','recoveryReview__Lookup','settlement__ReviewRequest','settlement__Review','settlement__Receipt','settlement__Lookup'];
 }
