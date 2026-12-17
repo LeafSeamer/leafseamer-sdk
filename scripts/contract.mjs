@@ -24,7 +24,7 @@ export async function buildContract() {
   const base = 'contracts/panel-wire/contract/', manifestBytes = read(base + 'manifest.json');
   if (hash(manifestBytes) !== config.base_manifest_sha256) throw new Error('contract_baseline_drift');
   const original = JSON.parse(manifestBytes), documents = {};
-  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/13/';
+  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/14/';
   const escaped = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const replace = value => {
     if (typeof value === 'string') return value.replaceAll(original.contract_id, config.contract_id)
@@ -48,6 +48,22 @@ export async function buildContract() {
   const internalEventModels=addInternalEventFrames(apis,documents['models.schema.json']);
   const executionStepModels=addExecutionStep(apis,documents['models.schema.json']);
   const recoveryReviewModels=addRecoveryReview(apis,documents['models.schema.json']);
+  const confirmation='sceneCatalog__Confirmation';
+  const confirmationSchema={type:'object',additionalProperties:false,required:['request_id','expected_catalog_digest'],properties:{
+    request_id:{type:'string',pattern:'^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}(?![\\s\\S])'},
+    expected_catalog_digest:{type:'string',pattern:'^sha256:[0-9a-f]{64}(?![\\s\\S])'}
+  }};
+  apis.controller.components.schemas[confirmation]=structuredClone(confirmationSchema);
+  documents['models.schema.json'].$defs[confirmation]=confirmationSchema;
+  documents['binding-map.json'].added_models.push(confirmation);
+  const catalogPath='/api/v1/devices/{device_id}/scene-catalog';
+  const confirm=structuredClone(apis.controller.paths[catalogPath].get);
+  Object.assign(confirm,{operationId:'confirmSceneCatalog',summary:'人员确认当前 OBS 场景目录',
+    'x-composition-source':{document:'scene-catalog',source_version:'scene-catalog/1'},
+    'x-permission':'extension.manage','x-required-permissions':['device.read','extension.manage'],
+    'x-owner-profile':'human','x-release-recheck-required':true,
+    requestBody:{required:true,content:{'application/json':{schema:{$ref:'#/components/schemas/'+confirmation}}}}});
+  apis.controller.paths[catalogPath+'/confirm']={post:confirm};
   function walk(value, visit) {
     if (!value || typeof value !== 'object') return;
     visit(value); for (const child of Object.values(value)) walk(child, visit);
