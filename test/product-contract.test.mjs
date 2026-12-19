@@ -26,7 +26,10 @@ test('产品选择覆盖完整原操作、注销及绑定批准，清单摘要�
       assert.deepEqual(Object.keys(current.responses), Object.keys(operation.responses));
     }
   }
-  assert.equal(originalCount, 201); assert.equal(routes.operations.length, originalCount + 19);
+  assert.equal(originalCount, 201); assert.equal(routes.operations.length, originalCount + 20);
+  const prepare=routes.operations.find(v=>v.operation_id==='prepareObsCut');
+  assert.equal(prepare.path,'/api/v1/devices/{device_id}/scene-catalog/prepare-cut');
+  assert.ok(prepare.request&&prepare.responses['200']&&prepare.responses['409']);
   const confirm = routes.operations.find(v => v.operation_id === 'confirmSceneCatalog');
   assert.equal(confirm.authority,'controller'); assert.equal(confirm.path,'/api/v1/devices/{device_id}/scene-catalog/confirm');
   assert.ok(confirm.request && confirm.responses['200'] && confirm.responses['409']);
@@ -34,7 +37,7 @@ test('产品选择覆盖完整原操作、注销及绑定批准，清单摘要�
   assert.equal(logout.authority, 'controller'); assert.equal(logout.path, '/auth/sessions/current');
   assert.equal(logout.request, null); assert(logout.responses['202']);
   assert.throws(() => createHttpAdapter(baseline));
-  const previous={contract_id:'leafseamer.api.v1.product13',contract_digest:'sha256:c6a1f7347b07cd85dc7b3fbec75c7bc10a9b87acf752be263ef92ccec2a99631'};
+  const previous={contract_id:'leafseamer.api.v1.product14',contract_digest:'sha256:5e51a4a2b0f48ec522f22c0a452c59e4c97c5d918aa6309c5e86302f654ab909'};
   assert.throws(()=>createHttpAdapter(previous));
   const adapter = createHttpAdapter(selection);
   assert.throws(()=>adapter.prepareRequest('controller','POST',confirm.path.replace('{device_id}','obs'),

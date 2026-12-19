@@ -24,7 +24,7 @@ export async function buildContract() {
   const base = 'contracts/panel-wire/contract/', manifestBytes = read(base + 'manifest.json');
   if (hash(manifestBytes) !== config.base_manifest_sha256) throw new Error('contract_baseline_drift');
   const original = JSON.parse(manifestBytes), documents = {};
-  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/14/';
+  const oldBase = 'https://leafseamer.invalid/sdk/panel-wire/0.1/', newBase = 'https://leafseamer.invalid/sdk/product/15/';
   const escaped = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const replace = value => {
     if (typeof value === 'string') return value.replaceAll(original.contract_id, config.contract_id)
@@ -64,6 +64,25 @@ export async function buildContract() {
     'x-owner-profile':'human','x-release-recheck-required':true,
     requestBody:{required:true,content:{'application/json':{schema:{$ref:'#/components/schemas/'+confirmation}}}}});
   apis.controller.paths[catalogPath+'/confirm']={post:confirm};
+  const requestId={type:'string',pattern:'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}(?![\\s\\S])'};
+  const digestField=confirmationSchema.properties.expected_catalog_digest;
+  const object=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false});
+  const ref=name=>({$ref:'#/components/schemas/'+name});
+  const prepare='sceneCatalog__PrepareCut',result='sceneCatalog__CutReady';
+  const input=object({request_id:requestId,expected_catalog_digest:digestField,expected_control_digest:digestField});
+  const output=object({request_id:requestId,catalog_digest:digestField,control:ref('control__ControlRecord'),
+    remaining_ms:{type:'integer',minimum:1,maximum:5000}});
+  Object.assign(apis.controller.components.schemas,{[prepare]:input,[result]:output});
+  Object.assign(documents['models.schema.json'].$defs,{[prepare]:structuredClone(input),[result]:structuredClone(output)});
+  documents['models.schema.json'].$defs[result].properties.control.$ref='#/$defs/control__ControlRecord';
+  documents['binding-map.json'].added_models.push(prepare,result);
+  const opening=structuredClone(confirm);
+  Object.assign(opening,{operationId:'prepareObsCut',summary:'当前手动控制人员准备一次 OBS 切换',
+    'x-composition-source':{document:'scene-catalog',source_version:'scene-catalog/2'},
+    'x-permission':'device.recover','x-required-permissions':['device.read','control.read','device.command','device.recover']});
+  opening.requestBody.content['application/json'].schema=ref(prepare);
+  opening.responses['200'].content['application/json'].schema=ref(result);
+  apis.controller.paths[catalogPath+'/prepare-cut']={post:opening};
   function walk(value, visit) {
     if (!value || typeof value !== 'object') return;
     visit(value); for (const child of Object.values(value)) walk(child, visit);

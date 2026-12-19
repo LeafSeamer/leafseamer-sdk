@@ -1,6 +1,6 @@
 # 产品开发契约
 
-当前选择为 `leafseamer.api.v1.product14`。共 220 项 HTTP／WS 操作声明，包含 216 项普通 HTTP 类型入口与 4 项专用 WS 升级入口。产品在原有操作上提供单步查询、人员恢复审阅与预留、恢复仅结算以及人员场景目录确认。服务的实际能力以已开放的处理器为准。
+当前选择为 `leafseamer.api.v1.product15`。共 221 项 HTTP／WS 操作声明，包含 217 项普通 HTTP 类型入口与 4 项专用 WS 升级入口。产品在原有操作上提供单步查询、人员恢复审阅与预留、恢复仅结算以及人员场景目录确认。服务的实际能力以已开放的处理器为准。
 
 product9 为配对服务的 /internal/events 采用独立的服务端帧模型。source.event 的 payload 包含完整 origin 与 origin_digest，摘要按完整 Origin 的 JCS 字节计算。首次接收时由 Seamer 核验原件并创建本地年龄证据。公开事件投影继续使用原有格式。双方通过精确选择协商 product9。
 
@@ -53,3 +53,7 @@ product10 新增只读操作 `getExecutionStep(runId, executionId, stepId)`。Se
 ## product14 人员确认场景目录
 
 Controller 的 POST /api/v1/devices/{device_id}/scene-catalog/confirm 使用人员访问令牌、同源 CSRF、device.read 和 extension.manage。请求包含 request_id 与 expected_catalog_digest，摘要按读取结果的 data 对象规范化后计算 SHA-256。确认只绑定当前设备会话的完整待确认目录，成功返回已确认目录。同一会话重投相同请求返回同一结果。目录变化或确认冲突须重新读取，响应丢失时先查当前目录。确认不授予控制权、不开闸、不派发。product13 与 product14 按完整选择隔离。
+
+## product15 人员准备本次切换
+
+Controller 的 POST /api/v1/devices/{device_id}/scene-catalog/prepare-cut 只接受当前手动控制人员。近期认证、同源 CSRF、device.read、control.read、device.recover 和 device.command 均须有效。请求使用新 UUID、已确认目录 data 摘要和控制记录的 record_digest，服务按当前监督实例、评估器和资源重核。响应绑定同一请求与目录，含就绪控制记录及向下取整的剩余毫秒数。浏览器从发出请求前开始保守计时，过期或响应丢失不得自动再次准备。准备不提交命令。人员另行选择目标并提交切换，原命令仍逐笔核验。product14 与 product15 不混用。

@@ -75,6 +75,7 @@ export interface BrowserSessionClient {
   getCapabilities(deviceId: string): Promise<Results['controller']['getCapabilities']>;
   getSceneCatalog(deviceId: string): Promise<Results['controller']['getSceneCatalog']>;
   confirmSceneCatalog(deviceId: string, body: Inputs['controller']['confirmSceneCatalog']['body']): Promise<Results['controller']['confirmSceneCatalog']>;
+  prepareObsCut(deviceId: string, body: Inputs['controller']['prepareObsCut']['body']): Promise<Results['controller']['prepareObsCut']>;
   getControl(deviceId: string): Promise<Results['controller']['getControl']>;
   acquireControl(deviceId: string, body: Inputs['controller']['acquireControl']['body']): Promise<Results['controller']['acquireControl']>;
   releaseControl(deviceId: string, body: Inputs['controller']['releaseControl']['body']): Promise<Results['controller']['releaseControl']>;

@@ -7,7 +7,7 @@ export class SessionClientError extends Error {
 }
 const seamerWrites=new Set(['publishDefinition','approveDefinitionBindings','revokeBindingApproval','createRun','resumeRun','settleRecoveryExecution']);
 const controlWrites=new Set(['acquireControl','releaseControl','offerTransfer','acceptTransfer','cancelTransfer','lookupControlRequest']);
-const controllerCsrfWrites=new Set([...controlWrites,'confirmSceneCatalog','createSubscription','closeSubscription','issueWsTicket']);
+const controllerCsrfWrites=new Set([...controlWrites,'confirmSceneCatalog','prepareObsCut','createSubscription','closeSubscription','issueWsTicket']);
 const fail = code => { throw new SessionClientError(code); };
 function csrfValue(headers) {
   const values = headers.filter(([name]) => name.toLowerCase() === 'x-csrf-token').map(([, value]) => value);
@@ -122,6 +122,7 @@ export function createBrowserSessionClient({baseUrl, timeoutMs, maxResponseBytes
     getCapabilities: deviceId => execute('getCapabilities', {path: {device_id: deviceId}}, 'bearer'),
     getSceneCatalog: deviceId => execute('getSceneCatalog', {path: {device_id: deviceId}}, 'bearer'),
     confirmSceneCatalog: (device_id, body) => execute('confirmSceneCatalog', {path:{device_id},body}, 'bearer'),
+    prepareObsCut: (device_id, body) => execute('prepareObsCut', {path:{device_id},body}, 'bearer'),
     getControl: deviceId => execute('getControl', {path: {device_id: deviceId}}, 'bearer'),
     acquireControl: (deviceId, body) => execute('acquireControl', {path: {device_id: deviceId}, body}, 'bearer'),
     releaseControl: (deviceId, body) => execute('releaseControl', {path: {device_id: deviceId}, body}, 'bearer'),
